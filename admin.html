@@ -35,6 +35,16 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
 img.th{max-width:160px;border-radius:10px;display:block;margin:6px 0}
 details>summary{cursor:pointer;font-weight:600;padding:4px 0}
 small{color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.tabs button,.chips button{border-radius:999px}
+.tabs button.on,.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{min-height:36px;padding:4px 12px;font-size:15px}
+.sub{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:14px 0 6px}
+.sub button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600}
+.sub button.on{border-bottom-color:var(--g);color:var(--g)}
+.savebar{position:sticky;bottom:8px}
+h3{margin:4px 0 2px;font-size:18px}
 </style>
 </head>
 <body>
@@ -48,18 +58,9 @@ small{color:var(--mut)}
 </div>
 
 <div id="app" hidden>
-  <div class="card">
-    <div class="row">
-      <div><label>Qaybta</label><select id="sec"><option value="young">Carruurta (casharro sawir leh)</option><option value="topics">Casharrada (mawduucyo)</option><option value="notice">Ogeysiiska bogga hore</option></select></div>
-      <div><label>Casharka / mawduuca</label><select id="pick"></select></div>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button id="addLesson">+ Cashar cusub</button>
-      <button class="d" id="delLesson">Tirtir kan</button>
-    </div>
-  </div>
+  <nav class="tabs" id="tabs"></nav>
   <div id="ed"></div>
-  <div class="card" style="position:sticky;bottom:8px">
+  <div class="card savebar">
     <div class="row"><button class="p" id="save">Kaydi oo daabac</button><button id="reload">Dib u soo deji</button></div>
     <div id="msg"></div>
     <small>Isbeddelku wuxuu app-ka ka muuqanayaa ilaa 10 daqiiqo kadib.</small>
@@ -87,29 +88,48 @@ async function load(){
     const raw=j.content?b64d(j.content):await fetch(j.download_url).then(r=>r.text());
     data=JSON.parse(raw);dirty=false;
     $('login').hidden=true;$('app').hidden=false;$('st').innerHTML='<small style="color:#cfe0d8">Furan</small>';
-    fillPick();setMsg('');
+    render();setMsg('');
   }catch(e){$('login').hidden=false;setMsg('');alert('Lama furin: '+e.message)}
 }
 function lessonName(x){return (x.title&&(x.title.so||x.title.en))||(x.name&&(x.name.so||x.name.en))||'(magac la\'aan)'}
-function fillPick(keep){
-  const isN=$('sec').value==='notice';
-  $('pick').parentElement.hidden=isN;$('addLesson').hidden=isN;$('delLesson').hidden=isN;
-  if(isN){data.notice=data.notice||{so:'',en:''};$('ed').innerHTML='<div class="card"><p style="margin:0"><small>Qoraalkan wuxuu ka muuqanayaa bogga hore ee app-ka, "Baro diintaada" hoostiisa. Banaan ka dhig si aad u qariso.</small></p>'+field(data.notice,['notice'],'notice')+'</div>';return}
-  const arr=data[$('sec').value];
-  $('pick').innerHTML=arr.map((x,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(lessonName(x))+'</option>').join('');
-  if(keep!=null)$('pick').value=keep;
-  render();
-}
+const SECS=[['notice','📣 Ogeysiis'],['young','Carruurta'],['topics','Casharrada']];
+const TECH=['key','topic','panel','icon','colors'];
+let st={sec:'young',li:0,ak:null,ii:0};
 function blank(o){
   if(Array.isArray(o))return [];
   if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=blank(o[k]);return r}
   return typeof o==='number'?0:'';
 }
+function btn(label,attrs,on){return '<button '+attrs+(on?' class="on"':'')+'>'+esc(label)+'</button>'}
 function render(){
-  if($('sec').value==='notice')return fillPick();
-  const arr=data[$('sec').value],i=+$('pick').value;
-  if(!arr[i]){$('ed').innerHTML='';return}
-  $('ed').innerHTML='<div class="card">'+field(arr[i],[$('sec').value,i],'')+'</div>';
+  $('tabs').innerHTML=SECS.map(([k,l])=>btn(l,'data-sec="'+k+'"',st.sec===k)).join('');
+  if(st.sec==='notice'){
+    data.notice=data.notice||{so:'',en:''};
+    $('ed').innerHTML='<div class="card"><h3>Ogeysiiska bogga hore</h3><small>Wuxuu ka muuqanayaa bogga hore ee app-ka, "Baro diintaada" hoostiisa. Banaan ka dhig si aad u qariso.</small>'+field(data.notice,['notice'],'notice')+'</div>';
+    return;
+  }
+  const arr=data[st.sec];
+  if(st.li>=arr.length)st.li=Math.max(0,arr.length-1);
+  let h='<div class="card"><small>Dooro casharka</small><div class="chips">'+arr.map((x,i)=>btn((i+1)+'. '+lessonName(x),'data-li="'+i+'"',st.li===i)).join('')+'<button data-act="addL">+ Cashar cusub</button></div></div>';
+  const L0=arr[st.li];
+  if(!L0){$('ed').innerHTML=h;return}
+  const base=[st.sec,st.li];
+  const keys=Object.keys(L0).filter(k=>Array.isArray(L0[k])&&k!=='colors');
+  if(!keys.includes(st.ak))st.ak=keys[0];
+  h+='<div class="card"><div class="row"><h3 style="flex:1 1 auto">'+esc(lessonName(L0))+'</h3><button class="d" data-act="delL" style="flex:0 0 auto">Tirtir casharkan</button></div>';
+  for(const k in L0)if(!Array.isArray(L0[k])&&!TECH.includes(k))h+=field(L0[k],[...base,k],k);
+  h+='<div class="sub">'+keys.map(k=>btn((L[k]||k)+' ('+L0[k].length+')','data-ak="'+k+'"',st.ak===k)).join('')+'</div>';
+  const items=L0[st.ak];
+  if(st.ii>=items.length)st.ii=Math.max(0,items.length-1);
+  h+='<div class="chips">'+items.map((x,i)=>btn(String(i+1),'data-ii="'+i+'"',st.ii===i)).join('')+'<button data-act="addI">+ Ku dar</button></div>';
+  if(items.length){
+    const p=[...base,st.ak,st.ii];
+    h+='<div class="item"><div class="bar"><b>'+esc(L[st.ak]||st.ak)+' '+(st.ii+1)+' / '+items.length+'</b><button data-act="upI">↑</button><button data-act="dnI">↓</button><button class="d" data-act="rmI">Tirtir</button></div>'+field(items[st.ii],p,'_')+'</div>';
+    h+='<div class="row" style="margin-top:8px"><button data-act="prev">← Kii hore</button><button data-act="next">Kan xiga →</button></div>';
+  }
+  const tech=Object.keys(L0).filter(k=>TECH.includes(k));
+  if(tech.length)h+='<details style="margin-top:14px"><summary><small>Farsamo (ha beddelin)</small></summary>'+tech.map(k=>field(L0[k],[...base,k],k)).join('')+'</details>';
+  $('ed').innerHTML=h+'</div>';
 }
 function isTxt(o){return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>k==='so'||k==='en')&&('so' in o||'en' in o)}
 function field(v,path,key){
@@ -118,13 +138,12 @@ function field(v,path,key){
   if(Array.isArray(v)){
     if(key==='colors')return '<label>'+esc(lab)+'</label><div class="row">'+v.map((c,j)=>'<input type="color" data-p="'+esc(JSON.stringify([...path,j]))+'" value="'+esc(c)+'">').join('')+'</div>';
     const inner=v.map((x,j)=>'<div class="item"><div class="bar"><b>'+esc(lab)+' '+(j+1)+'</b><button data-a="up" data-p="'+p+'" data-i="'+j+'">↑</button><button data-a="dn" data-p="'+p+'" data-i="'+j+'">↓</button><button class="d" data-a="rm" data-p="'+p+'" data-i="'+j+'">Tirtir</button></div>'+field(x,[...path,j],key==='choices'?'':'_')+'</div>').join('');
-    const open=key==='steps'||key==='lessons'||key==='choices';
-    return '<details'+(open?' open':'')+' class="f"><summary>'+esc(lab)+' ('+v.length+')</summary>'+inner+'<button data-a="add" data-p="'+p+'">+ Ku dar</button></details>';
+    return '<details open class="f"><summary>'+esc(lab)+' ('+v.length+')</summary>'+inner+'<button data-a="add" data-p="'+p+'">+ Ku dar</button></details>';
   }
   if(v&&typeof v==='object'){
     let h='';
     const isStep=path.includes('steps')&&typeof path[path.length-1]==='number';
-    for(const k in v)if(k!=='image')h+=field(v[k],[...path,k],k);
+    for(const k in v)if(k!=='image'&&!(isStep&&k==='panel'))h+=field(v[k],[...path,k],k);
     if(isStep){
       const src=v.image?esc(v.image):'';
       h+='<label>Sawir (cashar cusub)</label>'+(src?'<img class="th" src="'+src+'" alt="">':'')+'<input type="file" accept="image/*" data-img="'+p+'"><small>Sawirka waxaa la yareynayaa (700px JPG) kadibna GitHub ayaa la gelinayaa.</small>';
@@ -137,19 +156,42 @@ function field(v,path,key){
 }
 function at(path){let o=data;for(const k of path)o=o[k];return o}
 function setAt(path,val){const o=at(path.slice(0,-1));o[path[path.length-1]]=val;dirty=true}
+function fresh(o,arr){const n=blank(o);if(n&&typeof n==='object'&&'panel' in n)n.panel=Math.max(-1,...arr.map(x=>x.panel|0))+1;return n}
+function rr(){const y=scrollY;render();scrollTo(0,y)}
 
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-sec]');if(!b)return;st={sec:b.dataset.sec,li:0,ak:null,ii:0};render()});
 $('ed').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.p||t.type==='file')return;
   setAt(JSON.parse(t.dataset.p),t.dataset.n?Number(t.value):t.value);
 });
 $('ed').addEventListener('click',e=>{
-  const t=e.target.closest('button[data-a]');if(!t)return;
-  const arr=at(JSON.parse(t.dataset.p)),j=+t.dataset.i,a=t.dataset.a;
-  if(a==='add'){const n=arr.length?blank(arr[arr.length-1]):{so:'',en:''};if(n&&typeof n==='object'&&'panel' in n)n.panel=Math.max(-1,...arr.map(x=>x.panel|0))+1;arr.push(n)}
-  if(a==='rm'){if(!confirm('Ma hubtaa inaad tirtirto?'))return;arr.splice(j,1)}
-  if(a==='up'&&j>0)[arr[j-1],arr[j]]=[arr[j],arr[j-1]];
-  if(a==='dn'&&j<arr.length-1)[arr[j+1],arr[j]]=[arr[j],arr[j+1]];
-  dirty=true;const y=scrollY;render();scrollTo(0,y);
+  const c=e.target.closest('button');if(!c)return;
+  const d=c.dataset;
+  if(d.li!=null){st.li=+d.li;st.ak=null;st.ii=0;return render()}
+  if(d.ak){st.ak=d.ak;st.ii=0;return rr()}
+  if(d.ii!=null){st.ii=+d.ii;return rr()}
+  const arr=data[st.sec];
+  if(d.act){
+    const items=arr[st.li]&&arr[st.li][st.ak];
+    if(d.act==='addL'){const last=arr[arr.length-1];const n=blank(last);if('key' in n)n.key='l'+Date.now();if('topic' in n)n.topic=last.topic;for(const k in n)if(Array.isArray(n[k])&&last[k].length&&k!=='colors')n[k]=[fresh(last[k][0],[])];if('colors' in n)n.colors=last.colors.slice();arr.push(n);st.li=arr.length-1;st.ak=null;st.ii=0}
+    if(d.act==='delL'){if(!confirm('Ma hubtaa inaad tirtirto "'+lessonName(arr[st.li])+'"?'))return;arr.splice(st.li,1);st.li=Math.max(0,st.li-1)}
+    if(d.act==='addI'){items.push(items.length?fresh(items[items.length-1],items):{so:'',en:''});st.ii=items.length-1}
+    if(d.act==='rmI'){if(!confirm('Ma hubtaa inaad tirtirto?'))return;items.splice(st.ii,1)}
+    if(d.act==='upI'&&st.ii>0){[items[st.ii-1],items[st.ii]]=[items[st.ii],items[st.ii-1]];st.ii--}
+    if(d.act==='dnI'&&st.ii<items.length-1){[items[st.ii+1],items[st.ii]]=[items[st.ii],items[st.ii+1]];st.ii++}
+    if(d.act==='prev'&&st.ii>0)st.ii--;
+    if(d.act==='next'&&st.ii<items.length-1)st.ii++;
+    if(!['prev','next'].includes(d.act))dirty=true;
+    return d.act==='prev'||d.act==='next'?render():rr();
+  }
+  if(d.a){
+    const a2=at(JSON.parse(d.p)),j=+d.i;
+    if(d.a==='add')a2.push(a2.length?fresh(a2[a2.length-1],a2):{so:'',en:''});
+    if(d.a==='rm'){if(!confirm('Ma hubtaa inaad tirtirto?'))return;a2.splice(j,1)}
+    if(d.a==='up'&&j>0)[a2[j-1],a2[j]]=[a2[j],a2[j-1]];
+    if(d.a==='dn'&&j<a2.length-1)[a2[j+1],a2[j]]=[a2[j],a2[j+1]];
+    dirty=true;rr();
+  }
 });
 $('ed').addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset.img||!t.files[0])return;
@@ -162,22 +204,9 @@ $('ed').addEventListener('change',async e=>{
     const name='images/l-'+Date.now()+'.jpg';
     await gh(name,{method:'PUT',body:JSON.stringify({message:'Sawir cusub',content:b64,branch:BR})});
     setAt([...JSON.parse(t.dataset.img),'image'],name);
-    setMsg('Sawirka waa la geliyay. Ha iloobin "Kaydi".','ok');render();
+    setMsg('Sawirka waa la geliyay. Ha iloobin "Kaydi".','ok');rr();
   }catch(err){setMsg('Sawirka lama gelin: '+err.message,'err')}
 });
-$('sec').onchange=()=>fillPick();
-$('pick').onchange=render;
-$('addLesson').onclick=()=>{
-  const arr=data[$('sec').value];const n=blank(arr[arr.length-1]);
-  if('key' in n)n.key='l'+Date.now();
-  if('steps' in n){n.steps=[blank(arr[arr.length-1].steps[0])];n.steps[0].panel=0}
-  arr.push(n);dirty=true;fillPick(arr.length-1);
-};
-$('delLesson').onclick=()=>{
-  const arr=data[$('sec').value],i=+$('pick').value;
-  if(!confirm('Ma hubtaa inaad tirtirto "'+lessonName(arr[i])+'"?'))return;
-  arr.splice(i,1);dirty=true;fillPick(Math.max(0,i-1));
-};
 $('save').onclick=async()=>{
   $('save').disabled=true;setMsg('Waa la kaydinayaa…');
   try{
