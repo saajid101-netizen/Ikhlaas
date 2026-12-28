@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ikhlaas – Admin</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ec,#0f2229);--card:light-dark(#fff,#163039);--ink:light-dark(#14262c,#eef3ef);--mut:light-dark(#5a6b6f,#a9bab6);--line:light-dark(#dfe6dc,#26444d);--g:#175747;--gold:#c99a2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+header{background:#102c34;color:#fff9e8;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header b{font-size:20px;margin-inline-end:auto}
+main{max-width:900px;margin:0 auto;padding:16px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.p{background:var(--g);color:#fff;border-color:var(--g)}
+button.d{color:#b3261e}
+button:disabled{opacity:.5}
+input,textarea,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#0f2229)}
+textarea{min-height:44px;resize:vertical}
+textarea[dir=rtl]{font-size:20px;font-family:"Geeza Pro","Amiri",serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 200px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+.f{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:8px 0}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.item>.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.item>.bar b{margin-inline-end:auto;font-size:14px}
+.item>.bar button{min-height:34px;padding:2px 10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+#msg{min-height:24px;font-weight:600}
+.ok{color:#1d7a4f}.err{color:#b3261e}
+img.th{max-width:160px;border-radius:10px;display:block;margin:6px 0}
+details>summary{cursor:pointer;font-weight:600;padding:4px 0}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><b>Ikhlaas · Admin</b><span id="st"><small style="color:#cfe0d8">Lama furin</small></span></header>
+<main>
+<div class="card" id="login">
+  <h2 style="margin:0 0 6px">Gal</h2>
+  <p style="margin:0 0 8px"><small>Geli GitHub token-kaaga (fine-grained, Contents: Read and write, repo Ikhlaas oo keliya). Wuxuu ku kaydsanaanayaa qalabkan oo keliya.</small></p>
+  <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+  <div class="row" style="margin-top:10px"><button class="p" id="go">Fur casharrada</button><button id="out">Ka bax (tirtir token-ka)</button></div>
+</div>
+
+<div id="app" hidden>
+  <div class="card">
+    <div class="row">
+      <div><label>Qaybta</label><select id="sec"><option value="young">Carruurta (casharro sawir leh)</option><option value="topics">Casharrada (mawduucyo)</option></select></div>
+      <div><label>Casharka / mawduuca</label><select id="pick"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="addLesson">+ Cashar cusub</button>
+      <button class="d" id="delLesson">Tirtir kan</button>
+    </div>
+  </div>
+  <div id="ed"></div>
+  <div class="card" style="position:sticky;bottom:8px">
+    <div class="row"><button class="p" id="save">Kaydi oo daabac</button><button id="reload">Dib u soo deji</button></div>
+    <div id="msg"></div>
+    <small>Isbeddelku wuxuu app-ka ka muuqanayaa ilaa 10 daqiiqo kadib.</small>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const REPO='saajid101-netizen/Ikhlaas', BR='main', PATH='content.json', API='https://api.github.com/repos/'+REPO+'/contents/';
+const $=i=>document.getElementById(i);
+let data=null, sha=null, dirty=false;
+const L={title:'Cinwaan',text:'Qoraal',body:'Qoraal',summary:'Koobid',name:'Magac',source:'Tixraac',arabic:'Carabi (Qur\'aan / Xadiis)',meaning:'Macnaha',links:'Daliilada',recitations:'Akhrisyada',steps:'Tallaabooyinka',lessons:'Casharrada',readings:'Akhrisyada',quiz:'Imtixaanka',prompt:'Su\'aal',choices:'Doorashooyin',correct:'Jawaabta saxda ah (0 = midda 1aad)',question:'Su\'aal',wrong:'Jawaab khaldan',age:'Da\'da',panel:'Sawirka app-ka (lambar)',image:'Sawir',icon:'Calaamad',colors:'Midabada',key:'Furaha (key)',topic:'Mawduuc (lambar)',pronunciation:'Ku dhawaaqid'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tok=()=>{try{return localStorage.getItem('ikh-tok')||''}catch(e){return ''}};
+const setMsg=(t,c='')=>{$('msg').className=c;$('msg').textContent=t};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const gh=(p,o={})=>fetch(API+p+(o.method?'':'?ref='+BR),{...o,headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'}}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||('HTTP '+r.status));return j});
+
+async function load(){
+  setMsg('Waa la soo dejinayaa…');
+  try{
+    const j=await gh(PATH);sha=j.sha;
+    const raw=j.content?b64d(j.content):await fetch(j.download_url).then(r=>r.text());
+    data=JSON.parse(raw);dirty=false;
+    $('login').hidden=true;$('app').hidden=false;$('st').innerHTML='<small style="color:#cfe0d8">Furan</small>';
+    fillPick();setMsg('');
+  }catch(e){$('login').hidden=false;setMsg('');alert('Lama furin: '+e.message)}
+}
+function lessonName(x){return (x.title&&(x.title.so||x.title.en))||(x.name&&(x.name.so||x.name.en))||'(magac la\'aan)'}
+function fillPick(keep){
+  const arr=data[$('sec').value];
+  $('pick').innerHTML=arr.map((x,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(lessonName(x))+'</option>').join('');
+  if(keep!=null)$('pick').value=keep;
+  render();
+}
+function blank(o){
+  if(Array.isArray(o))return [];
+  if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=blank(o[k]);return r}
+  return typeof o==='number'?0:'';
+}
+function render(){
+  const arr=data[$('sec').value],i=+$('pick').value;
+  if(!arr[i]){$('ed').innerHTML='';return}
+  $('ed').innerHTML='<div class="card">'+field(arr[i],[$('sec').value,i],'')+'</div>';
+}
+function isTxt(o){return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>k==='so'||k==='en')&&('so' in o||'en' in o)}
+function field(v,path,key){
+  const p=esc(JSON.stringify(path)),lab=L[key]||key;
+  if(isTxt(v))return '<label>'+esc(lab)+'</label><div class="two"><textarea data-p="'+esc(JSON.stringify([...path,'so']))+'" placeholder="Af-Soomaali">'+esc(v.so)+'</textarea><textarea data-p="'+esc(JSON.stringify([...path,'en']))+'" placeholder="English">'+esc(v.en)+'</textarea></div>';
+  if(Array.isArray(v)){
+    if(key==='colors')return '<label>'+esc(lab)+'</label><div class="row">'+v.map((c,j)=>'<input type="color" data-p="'+esc(JSON.stringify([...path,j]))+'" value="'+esc(c)+'">').join('')+'</div>';
+    const inner=v.map((x,j)=>'<div class="item"><div class="bar"><b>'+esc(lab)+' '+(j+1)+'</b><button data-a="up" data-p="'+p+'" data-i="'+j+'">↑</button><button data-a="dn" data-p="'+p+'" data-i="'+j+'">↓</button><button class="d" data-a="rm" data-p="'+p+'" data-i="'+j+'">Tirtir</button></div>'+field(x,[...path,j],key==='choices'?'':'_')+'</div>').join('');
+    const open=key==='steps'||key==='lessons'||key==='choices';
+    return '<details'+(open?' open':'')+' class="f"><summary>'+esc(lab)+' ('+v.length+')</summary>'+inner+'<button data-a="add" data-p="'+p+'">+ Ku dar</button></details>';
+  }
+  if(v&&typeof v==='object'){
+    let h='';
+    const isStep=path.includes('steps')&&typeof path[path.length-1]==='number';
+    for(const k in v)if(k!=='image')h+=field(v[k],[...path,k],k);
+    if(isStep){
+      const src=v.image?esc(v.image):'';
+      h+='<label>Sawir (cashar cusub)</label>'+(src?'<img class="th" src="'+src+'" alt="">':'')+'<input type="file" accept="image/*" data-img="'+p+'"><small>Sawirka waxaa la yareynayaa (700px JPG) kadibna GitHub ayaa la gelinayaa.</small>';
+    }
+    return key==='_'||key===''?h:'<div class="f"><label><b>'+esc(lab)+'</b></label>'+h+'</div>';
+  }
+  if(typeof v==='number')return '<label>'+esc(lab)+'</label><input type="number" data-n="1" data-p="'+p+'" value="'+v+'">';
+  const rtl=key==='arabic'?' dir="rtl" lang="ar"':'';
+  return '<label>'+esc(lab)+'</label><textarea'+rtl+' data-p="'+p+'">'+esc(v)+'</textarea>';
+}
+function at(path){let o=data;for(const k of path)o=o[k];return o}
+function setAt(path,val){const o=at(path.slice(0,-1));o[path[path.length-1]]=val;dirty=true}
+
+$('ed').addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset.p||t.type==='file')return;
+  setAt(JSON.parse(t.dataset.p),t.dataset.n?Number(t.value):t.value);
+});
+$('ed').addEventListener('click',e=>{
+  const t=e.target.closest('button[data-a]');if(!t)return;
+  const arr=at(JSON.parse(t.dataset.p)),j=+t.dataset.i,a=t.dataset.a;
+  if(a==='add')arr.push(arr.length?blank(arr[arr.length-1]):{so:'',en:''});
+  if(a==='rm'){if(!confirm('Ma hubtaa inaad tirtirto?'))return;arr.splice(j,1)}
+  if(a==='up'&&j>0)[arr[j-1],arr[j]]=[arr[j],arr[j-1]];
+  if(a==='dn'&&j<arr.length-1)[arr[j+1],arr[j]]=[arr[j],arr[j+1]];
+  dirty=true;const y=scrollY;render();scrollTo(0,y);
+});
+$('ed').addEventListener('change',async e=>{
+  const t=e.target;if(!t.dataset.img||!t.files[0])return;
+  setMsg('Sawirka waa la gelinayaa…');
+  try{
+    const bmp=await createImageBitmap(t.files[0]);const s=Math.min(1,700/bmp.width);
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b64=c.toDataURL('image/jpeg',.85).split(',')[1];
+    const name='images/l-'+Date.now()+'.jpg';
+    await gh(name,{method:'PUT',body:JSON.stringify({message:'Sawir cusub',content:b64,branch:BR})});
+    setAt([...JSON.parse(t.dataset.img),'image'],name);
+    setMsg('Sawirka waa la geliyay. Ha iloobin "Kaydi".','ok');render();
+  }catch(err){setMsg('Sawirka lama gelin: '+err.message,'err')}
+});
+$('sec').onchange=()=>fillPick();
+$('pick').onchange=render;
+$('addLesson').onclick=()=>{
+  const arr=data[$('sec').value];const n=blank(arr[arr.length-1]);
+  if('key' in n)n.key='l'+Date.now();
+  if('steps' in n)n.steps=[blank(arr[arr.length-1].steps[0])];
+  arr.push(n);dirty=true;fillPick(arr.length-1);
+};
+$('delLesson').onclick=()=>{
+  const arr=data[$('sec').value],i=+$('pick').value;
+  if(!confirm('Ma hubtaa inaad tirtirto "'+lessonName(arr[i])+'"?'))return;
+  arr.splice(i,1);dirty=true;fillPick(Math.max(0,i-1));
+};
+$('save').onclick=async()=>{
+  $('save').disabled=true;setMsg('Waa la kaydinayaa…');
+  try{
+    data.version=Date.now();
+    const j=await gh(PATH,{method:'PUT',body:JSON.stringify({message:'Casharro la cusbooneysiiyay',content:b64e(JSON.stringify(data,null,1)),sha,branch:BR})});
+    sha=j.content.sha;dirty=false;setMsg('Waa la kaydiyay ✓','ok');
+  }catch(e){setMsg('Lama kaydin: '+e.message,'err')}
+  $('save').disabled=false;
+};
+$('reload').onclick=()=>{if(!dirty||confirm('Isbeddelada aan la kaydin waa lumayaan. Sii wad?'))load()};
+$('go').onclick=()=>{const v=$('tok').value.trim();if(!v)return;try{localStorage.setItem('ikh-tok',v)}catch(e){}$('tok').value='';load()};
+$('out').onclick=()=>{try{localStorage.removeItem('ikh-tok')}catch(e){}location.reload()};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+if(tok())load();
+}
+</script>
+</body>
+</html>
