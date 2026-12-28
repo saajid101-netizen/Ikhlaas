@@ -141,7 +141,7 @@ $('ed').addEventListener('input',e=>{
 $('ed').addEventListener('click',e=>{
   const t=e.target.closest('button[data-a]');if(!t)return;
   const arr=at(JSON.parse(t.dataset.p)),j=+t.dataset.i,a=t.dataset.a;
-  if(a==='add')arr.push(arr.length?blank(arr[arr.length-1]):{so:'',en:''});
+  if(a==='add'){const n=arr.length?blank(arr[arr.length-1]):{so:'',en:''};if(n&&typeof n==='object'&&'panel' in n)n.panel=Math.max(-1,...arr.map(x=>x.panel|0))+1;arr.push(n)}
   if(a==='rm'){if(!confirm('Ma hubtaa inaad tirtirto?'))return;arr.splice(j,1)}
   if(a==='up'&&j>0)[arr[j-1],arr[j]]=[arr[j],arr[j-1]];
   if(a==='dn'&&j<arr.length-1)[arr[j+1],arr[j]]=[arr[j],arr[j+1]];
@@ -166,7 +166,7 @@ $('pick').onchange=render;
 $('addLesson').onclick=()=>{
   const arr=data[$('sec').value];const n=blank(arr[arr.length-1]);
   if('key' in n)n.key='l'+Date.now();
-  if('steps' in n)n.steps=[blank(arr[arr.length-1].steps[0])];
+  if('steps' in n){n.steps=[blank(arr[arr.length-1].steps[0])];n.steps[0].panel=0}
   arr.push(n);dirty=true;fillPick(arr.length-1);
 };
 $('delLesson').onclick=()=>{
