@@ -12599,10 +12599,25 @@
       "en": "Start wudu"
      },
      "text": {
-      "so": "Qalbiga ka niyayso inaad waysaysanayso. Dhaq labada gacmood ilaa curcurka, farahana kala gaarsii biyaha.",
-      "en": "Intend to make wudu in your heart. Wash both hands up to the wrists, letting water reach between the fingers."
+      "so": "Ku bilow adigoo leh «Bismillaah». Qalbiga ka niyayso inaad waysaysanayso. Dhaq labada gacmood ilaa curcurka, farahana kala gaarsii biyaha.",
+      "en": "Begin by saying “Bismillah”. Intend to make wudu in your heart. Wash both hands up to the wrists, letting water reach between the fingers."
      },
      "links": [
+      {
+       "title": {
+        "so": "Bismillaah ku bilow waysada",
+        "en": "Begin wudu with Bismillah"
+       },
+       "arabic": "لاَ صَلاَةَ لِمَنْ لاَ وُضُوءَ لَهُ وَلاَ وُضُوءَ لِمَنْ لَمْ يَذْكُرِ اسْمَ اللَّهِ تَعَالَى عَلَيْهِ",
+       "meaning": {
+        "so": "Nabigu ﷺ wuxuu yiri: Salaad uma jirto qofkii aan waysaysan, waysona uma jirto qofkii aan magaca Alle ku xusin bilowgeeda.",
+        "en": "The Prophet ﷺ said: There is no prayer for one who has no wudu, and no wudu for one who does not mention the name of Allah over it."
+       },
+       "source": {
+        "so": "Sunan Abi Daawuud 101",
+        "en": "Sunan Abi Dawud 101"
+       }
+      },
       {
        "title": {
         "so": "Tusaalaha waysada",
@@ -12619,7 +12634,17 @@
        }
       }
      ],
-     "recitations": []
+     "recitations": [
+      {
+       "arabic": "بِسْمِ اللَّهِ",
+       "pronunciation": "Bismillaah",
+       "meaning": {
+        "so": "Magaca Alle ayaan ku bilaabayaa.",
+        "en": "In the name of Allah."
+       },
+       "count": 1
+      }
+     ]
     },
     {
      "panel": 1,
@@ -14149,5 +14174,5 @@
    ]
   }
  ],
- "version": 1
+ "version": 2
 }
