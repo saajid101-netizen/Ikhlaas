@@ -50,7 +50,7 @@ small{color:var(--mut)}
 <div id="app" hidden>
   <div class="card">
     <div class="row">
-      <div><label>Qaybta</label><select id="sec"><option value="young">Carruurta (casharro sawir leh)</option><option value="topics">Casharrada (mawduucyo)</option></select></div>
+      <div><label>Qaybta</label><select id="sec"><option value="young">Carruurta (casharro sawir leh)</option><option value="topics">Casharrada (mawduucyo)</option><option value="notice">Ogeysiiska bogga hore</option></select></div>
       <div><label>Casharka / mawduuca</label><select id="pick"></select></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -72,7 +72,7 @@ small{color:var(--mut)}
 const REPO='saajid101-netizen/Ikhlaas', BR='main', PATH='content.json', API='https://api.github.com/repos/'+REPO+'/contents/';
 const $=i=>document.getElementById(i);
 let data=null, sha=null, dirty=false;
-const L={title:'Cinwaan',text:'Qoraal',body:'Qoraal',summary:'Koobid',name:'Magac',source:'Tixraac',arabic:'Carabi (Qur\'aan / Xadiis)',meaning:'Macnaha',links:'Daliilada',recitations:'Akhrisyada',steps:'Tallaabooyinka',lessons:'Casharrada',readings:'Akhrisyada',quiz:'Imtixaanka',prompt:'Su\'aal',choices:'Doorashooyin',correct:'Jawaabta saxda ah (0 = midda 1aad)',question:'Su\'aal',wrong:'Jawaab khaldan',age:'Da\'da',panel:'Sawirka app-ka (lambar)',image:'Sawir',icon:'Calaamad',colors:'Midabada',key:'Furaha (key)',topic:'Mawduuc (lambar)',pronunciation:'Ku dhawaaqid'};
+const L={title:'Cinwaan',text:'Qoraal',body:'Qoraal',summary:'Koobid',name:'Magac',source:'Tixraac',arabic:'Carabi (Qur\'aan / Xadiis)',meaning:'Macnaha',links:'Daliilada',recitations:'Akhrisyada',steps:'Tallaabooyinka',lessons:'Casharrada',readings:'Akhrisyada',quiz:'Imtixaanka',prompt:'Su\'aal',choices:'Doorashooyin',correct:'Jawaabta saxda ah (0 = midda 1aad)',question:'Su\'aal',wrong:'Jawaab khaldan',age:'Da\'da',panel:'Sawirka app-ka (lambar)',image:'Sawir',icon:'Calaamad',colors:'Midabada',key:'Furaha (key)',topic:'Mawduuc (lambar)',pronunciation:'Ku dhawaaqid',notice:'Ogeysiis'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tok=()=>{try{return localStorage.getItem('ikh-tok')||''}catch(e){return ''}};
 const setMsg=(t,c='')=>{$('msg').className=c;$('msg').textContent=t};
@@ -92,6 +92,9 @@ async function load(){
 }
 function lessonName(x){return (x.title&&(x.title.so||x.title.en))||(x.name&&(x.name.so||x.name.en))||'(magac la\'aan)'}
 function fillPick(keep){
+  const isN=$('sec').value==='notice';
+  $('pick').parentElement.hidden=isN;$('addLesson').hidden=isN;$('delLesson').hidden=isN;
+  if(isN){data.notice=data.notice||{so:'',en:''};$('ed').innerHTML='<div class="card"><p style="margin:0"><small>Qoraalkan wuxuu ka muuqanayaa bogga hore ee app-ka, "Baro diintaada" hoostiisa. Banaan ka dhig si aad u qariso.</small></p>'+field(data.notice,['notice'],'notice')+'</div>';return}
   const arr=data[$('sec').value];
   $('pick').innerHTML=arr.map((x,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(lessonName(x))+'</option>').join('');
   if(keep!=null)$('pick').value=keep;
@@ -103,6 +106,7 @@ function blank(o){
   return typeof o==='number'?0:'';
 }
 function render(){
+  if($('sec').value==='notice')return fillPick();
   const arr=data[$('sec').value],i=+$('pick').value;
   if(!arr[i]){$('ed').innerHTML='';return}
   $('ed').innerHTML='<div class="card">'+field(arr[i],[$('sec').value,i],'')+'</div>';
